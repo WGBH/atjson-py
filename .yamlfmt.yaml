@@ -1,0 +1,6 @@
+---
+formatter:
+  type: basic
+  line_ending: lf
+  retain_line_breaks_single: true
+  include_document_start: true

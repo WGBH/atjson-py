@@ -17,3 +17,8 @@ atjson-py = "atjson_py:main"
 [build-system]
 requires = ["uv_build>=0.12.11,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.isort]
+profile = "black"
+force_grid_wrap = 2
+single_line_exclusions = []
