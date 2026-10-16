@@ -56,11 +56,12 @@ Using `uv`:
 uv run python -m unittest discover tests
 ```
 
-Or directly in an activated virtual environment:
+Or across all supported Python versions (3.12, 3.13, 3.14, 3.15) with `tox`:
 
 ```bash
-python -m unittest discover tests
+uv run tox
 ```
+
 
 ## Development & Rebuilding WASM
 

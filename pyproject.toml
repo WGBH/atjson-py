@@ -6,7 +6,7 @@ readme = "README.md"
 authors = [
     { name = "Jay Thompson", email = "eyemyth@users.noreply.github.com" }
 ]
-requires-python = ">=3.13"
+requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.13.5",
     "wasmtime>=48.0.0",
@@ -43,4 +43,6 @@ single_line_exclusions = []
 dev = [
     "isort>=9.0.1",
     "ruff>=0.16.7",
+    "tox>=4.66.0",
+    "tox-uv>=1.37.0",
 ]

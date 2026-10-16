@@ -8,6 +8,8 @@ wheels/
 
 # Virtual environments
 .venv
+.tox/
+
 
 # JavaScript dependencies
 node_modules/
