@@ -167,7 +167,6 @@ def ensure_javy(
     return local_target
 
 
-
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(

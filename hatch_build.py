@@ -22,10 +22,8 @@ class WASMBuildHook(BuildHookInterface):
         ):
             return
 
-
         build_script = root / "scripts" / "build_wasm.sh"
         if not build_script.exists():
             raise FileNotFoundError(f"Build script not found: {build_script}")
 
         subprocess.run(["bash", str(build_script)], cwd=str(root), check=True)
-
