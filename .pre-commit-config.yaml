@@ -10,7 +10,7 @@ repos:
       - id: check-yaml
       - id: check-added-large-files
   - repo: https://github.com/pycqa/isort
-    rev: 9.0.1
+    rev: 9.0.2
     hooks:
       - id: isort
         name: isort (python)
@@ -21,7 +21,7 @@ repos:
         name: isort (pyi)
         types: [pyi]
   - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.16.7
+    rev: v0.17.1
     hooks:
       - id: ruff-check
       - id: ruff-format
