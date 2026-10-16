@@ -5,9 +5,12 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 WASM_BUILDER_DIR="${REPO_ROOT}/wasm_builder"
-JAVY_BIN="${REPO_ROOT}/bin/javy"
 OUTPUT_WASM="${REPO_ROOT}/src/atjson_py/atjson.wasm"
 TEMP_BUNDLE="${WASM_BUILDER_DIR}/bundle.tmp.js"
+
+echo "==> Ensuring Javy executable is available..."
+JAVY_BIN="$(uv run "${SCRIPT_DIR}/ensure_javy.py" --print-path)"
+
 
 echo "==> Installing JavaScript dependencies with bun..."
 cd "${WASM_BUILDER_DIR}"

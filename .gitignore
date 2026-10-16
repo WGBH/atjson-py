@@ -11,3 +11,6 @@ wheels/
 
 # JavaScript dependencies
 node_modules/
+
+# Local binaries
+bin/

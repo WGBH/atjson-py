@@ -70,7 +70,7 @@ The pre-compiled WebAssembly binary is packaged at `src/atjson_py/atjson.wasm`. 
 
 - [Bun](https://bun.sh/)
 - [esbuild](https://esbuild.github.io/)
-- [Javy](https://github.com/Shopify/javy) (available at `./bin/javy`)
+- [Javy](https://github.com/bytecodealliance/javy) (automatically downloaded to `./bin/javy` by the build script if not installed)
 
 ### Build Command
 
