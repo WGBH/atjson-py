@@ -1,7 +1,7 @@
 [project]
 name = "atjson-py"
 version = "0.1.0"
-description = "Add your description here"
+description = "ATJSON bindings for Python"
 readme = "README.md"
 authors = [
     { name = "Jay Thompson", email = "eyemyth@users.noreply.github.com" }
