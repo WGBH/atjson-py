@@ -65,7 +65,7 @@ uv run tox
 
 ## Development & Rebuilding WASM
 
-The pre-compiled WebAssembly binary is packaged at `src/atjson_py/atjson.wasm`. Rebuilding is only necessary when updating `@atjson` dependencies or modifying the conversion logic.
+The pre-compiled WebAssembly binary is packaged at `atjson_py/atjson.wasm`. Rebuilding is only necessary when updating `@atjson` dependencies or modifying the conversion logic.
 
 ### Prerequisites
 

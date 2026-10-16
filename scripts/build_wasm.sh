@@ -5,7 +5,7 @@ SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
 WASM_BUILDER_DIR="${REPO_ROOT}/wasm_builder"
-OUTPUT_WASM="${REPO_ROOT}/src/atjson_py/atjson.wasm"
+OUTPUT_WASM="${REPO_ROOT}/atjson_py/atjson.wasm"
 TEMP_BUNDLE="${WASM_BUILDER_DIR}/bundle.tmp.js"
 
 echo "==> Ensuring Javy executable is available..."

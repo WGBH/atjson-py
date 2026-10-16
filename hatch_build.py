@@ -11,7 +11,7 @@ class WASMBuildHook(BuildHookInterface):
 
     def initialize(self, version: str, build_data: dict[str, Any]) -> None:
         root = Path(self.root)
-        wasm_file = root / "src" / "atjson_py" / "atjson.wasm"
+        wasm_file = root / "atjson_py" / "atjson.wasm"
 
         # If atjson.wasm already exists (e.g. built during sdist step, or bundled in sdist),
         # skip rebuilding unless FORCE_BUILD_WASM is set.
