@@ -14,3 +14,7 @@ node_modules/
 
 # Local binaries
 bin/
+
+# Compiled WebAssembly binary
+src/atjson_py/atjson.wasm
+

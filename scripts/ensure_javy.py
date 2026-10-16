@@ -103,6 +103,18 @@ def download_javy(target_path: Path, version: str) -> None:
 
             # Atomically replace target
             tmp_path.replace(target_path)
+
+            # Also cache in user cache dir for fast reuse across builds
+            try:
+                cache_dir = (
+                    Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+                    / "javy"
+                    / f"v{version}"
+                )
+                cache_dir.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(target_path, cache_dir / target_path.name)
+            except OSError:
+                pass
         except (urllib.error.URLError, gzip.BadGzipFile, OSError) as err:
             if tmp_path.exists():
                 tmp_path.unlink()
@@ -134,13 +146,26 @@ def ensure_javy(
             if system_javy and check_version(system_javy, version):
                 return Path(system_javy)
 
-    # 3. Download into local bin directory
+        # 3. Check user cache (~/.cache/javy/v{version}/javy)
+        cache_dir = (
+            Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache"))
+            / "javy"
+            / f"v{version}"
+        )
+        cached_binary = cache_dir / binary_name
+        if cached_binary.is_file() and check_version(cached_binary, version):
+            target_dir.mkdir(parents=True, exist_ok=True)
+            shutil.copy2(cached_binary, local_target)
+            return local_target
+
+    # 4. Download into local bin directory
     download_javy(local_target, version)
 
     if not check_version(local_target, version):
         raise JavyError(f"Installed Javy binary at {local_target} failed validation.")
 
     return local_target
+
 
 
 def main() -> int:

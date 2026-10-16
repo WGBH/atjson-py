@@ -9,7 +9,7 @@ OUTPUT_WASM="${REPO_ROOT}/src/atjson_py/atjson.wasm"
 TEMP_BUNDLE="${WASM_BUILDER_DIR}/bundle.tmp.js"
 
 echo "==> Ensuring Javy executable is available..."
-JAVY_BIN="$(uv run "${SCRIPT_DIR}/ensure_javy.py" --print-path)"
+JAVY_BIN="$(uv run --no-project "${SCRIPT_DIR}/ensure_javy.py" --print-path)"
 
 
 echo "==> Installing JavaScript dependencies with bun..."
