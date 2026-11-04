@@ -82,6 +82,25 @@ class TestHtmlToAtjson(unittest.TestCase):
         self.assertIn("-offset-heading", ann_types)
         self.assertEqual(ann_types.count("-offset-paragraph"), 2)
 
+    def test_whitespace_string(self):
+        result = html_to_atjson("   \n\t  ")
+        self.assertIsInstance(result, ATJSON)
+        self.assertEqual(result.content, "")
+        self.assertEqual(result.annotations, [])
+
+    def test_multithreading(self):
+        import concurrent.futures
+
+        def convert(i):
+            res = html_to_atjson(f"<p>Thread test <em>{i}</em></p>")
+            self.assertIsNotNone(res)
+            self.assertEqual(res.content, f"Thread test {i}")
+            return res.content
+
+        with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+            results = list(executor.map(convert, range(20)))
+        self.assertEqual(len(results), 20)
+
 
 if __name__ == "__main__":
     unittest.main()

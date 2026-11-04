@@ -14,6 +14,10 @@ wheels/
 
 # JavaScript dependencies
 node_modules/
+bundle.js
+
+# Rust build artifacts
+target/
 
 # Local binaries
 bin/
