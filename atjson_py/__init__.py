@@ -1,3 +1,5 @@
+__version__ = "0.1.0"
+
 from atjson_py.html_to_atjson import (
     ATJSON,
     html_to_atjson,
