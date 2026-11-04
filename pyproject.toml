@@ -25,7 +25,7 @@ scripts.atjson-py = "atjson_py:main"
 [dependency-groups]
 dev = [
   "coverage>=7.17.2",
-  "hatchling>=1.33.0",
+  "hatchling>=1.33",
   "isort>=9.0.1",
   "prek>=0.5.5",
   "ruff>=0.16.7",
@@ -48,3 +48,10 @@ build.targets.sdist.artifacts = [
 profile = "black"
 force_grid_wrap = 2
 single_line_exclusions = []
+
+[tool.coverage]
+run.source = [ "atjson_py" ]
+run.branch = true
+run.command_line = "-m unittest discover tests"
+report.skip_covered = true
+report.show_missing = true
