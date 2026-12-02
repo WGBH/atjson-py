@@ -80,5 +80,6 @@ single_line_exclusions = []
 run.source = [ "atjson_py" ]
 run.branch = true
 run.command_line = "-m unittest discover tests"
+report.fail_under = 100
 report.skip_covered = true
 report.show_missing = true
