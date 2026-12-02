@@ -6,11 +6,16 @@ dist/
 wheels/
 *.egg-info
 .coverage
+htmlcov/
 
 # Virtual environments
 .venv
 .tox/
 
+# Local environment and OS files
+.envrc
+.DS_Store
+.ephemeral/
 
 # JavaScript dependencies
 node_modules/
@@ -18,9 +23,6 @@ bundle.js
 
 # Rust build artifacts
 target/
-
-# Local binaries
-bin/
 
 # Compiled WebAssembly binary
 atjson_py/atjson.wasm
