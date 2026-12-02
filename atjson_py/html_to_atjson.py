@@ -68,12 +68,11 @@ class _WasmContext(NamedTuple):
 
 def _get_engine_and_module() -> tuple[Engine, Module]:
     global _engine, _module
-    if _engine is None or _module is None:
-        with _init_lock:
-            if _engine is None:
-                _engine = Engine()
-            if _module is None:
-                _module = Module.from_file(_engine, str(WASM_PATH))
+    with _init_lock:
+        if _engine is None or _module is None:
+            engine = Engine()
+            _module = Module.from_file(engine, str(WASM_PATH))
+            _engine = engine
     return _engine, _module
 
 
@@ -98,8 +97,7 @@ def _get_wasm_context() -> _WasmContext:
 
 
 def _reset_wasm_context() -> None:
-    if hasattr(_tls, "ctx"):
-        del _tls.ctx
+    _tls.__dict__.pop("ctx", None)
 
 
 @validate_call
