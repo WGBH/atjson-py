@@ -2,6 +2,7 @@ import json
 import threading
 from pathlib import Path
 from typing import (
+    Annotated,
     Any,
     Literal,
     NamedTuple,
@@ -9,8 +10,10 @@ from typing import (
 )
 
 from pydantic import (
+    AfterValidator,
     BaseModel,
     Field,
+    validate_call,
 )
 from wasmtime import (
     Engine,
@@ -37,11 +40,21 @@ class Annotation(TypedDict):
 
 
 class ATJSON(BaseModel):
-    content: str
+    content: str = ""
     annotations: list[Annotation] = Field(default_factory=list)
     contentType: Literal["application/vnd.atjson+offset"] = (
         "application/vnd.atjson+offset"
     )
+
+    def __bool__(self) -> bool:
+        return bool(self.content) or bool(self.annotations)
+
+
+def _coerce_falsy_atjson(value: ATJSON | None) -> ATJSON | None:
+    return value if value else None
+
+
+OptionalATJSON = Annotated[ATJSON | None, AfterValidator(_coerce_falsy_atjson)]
 
 
 class _WasmContext(NamedTuple):
@@ -89,9 +102,10 @@ def _reset_wasm_context() -> None:
         del _tls.ctx
 
 
-def html_to_atjson(html: str) -> ATJSON | None:
-    if not html:
-        return None
+@validate_call
+def html_to_atjson(html: str) -> ATJSON:
+    if not html or not html.strip():
+        return ATJSON()
 
     ctx = _get_wasm_context()
     html_bytes = html.encode("utf-8")

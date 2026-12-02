@@ -4,10 +4,16 @@ import json
 import unittest
 from unittest.mock import patch
 
+from pydantic import (
+    BaseModel,
+    ValidationError,
+)
+
 import atjson_py
 from atjson_py import (
     ATJSON,
     Annotation,
+    OptionalATJSON,
     __version__,
     html_to_atjson,
 )
@@ -21,11 +27,17 @@ class TestHtmlToAtjson(unittest.TestCase):
         self.assertTrue(__version__)
         self.assertIn("ATJSON", atjson_py.__all__)
         self.assertIn("Annotation", atjson_py.__all__)
+        self.assertIn("OptionalATJSON", atjson_py.__all__)
         self.assertIn("html_to_atjson", atjson_py.__all__)
         self.assertIs(Annotation.__name__, "Annotation")
 
     def test_empty_string(self):
-        self.assertIsNone(html_to_atjson(""))
+        result = html_to_atjson("")
+        self.assertEqual(result, ATJSON())
+        self.assertEqual(result, ATJSON(content="", annotations=[]))
+        self.assertEqual(result.content, "")
+        self.assertEqual(result.annotations, [])
+        self.assertFalse(bool(result))
 
     def test_simple_paragraph_and_italic(self):
         html = "<p>hello <em>world</em></p>"
@@ -103,6 +115,7 @@ class TestHtmlToAtjson(unittest.TestCase):
         self.assertIsInstance(result, ATJSON)
         self.assertEqual(result.content, "")
         self.assertEqual(result.annotations, [])
+        self.assertFalse(bool(result))
 
     def test_unclosed_nested_and_script_style_tags(self):
         unclosed = html_to_atjson("<p>Unclosed paragraph <em>with emphasis")
@@ -213,6 +226,70 @@ class TestHtmlToAtjson(unittest.TestCase):
         recovered = html_to_atjson("<p>after trap</p>")
         self.assertIsNotNone(recovered)
         self.assertEqual(recovered.content, "after trap")
+
+    def test_atjson_bool(self):
+        self.assertFalse(bool(ATJSON()))
+        self.assertFalse(bool(ATJSON(content="")))
+        self.assertTrue(bool(ATJSON(content="hello")))
+        self.assertTrue(
+            bool(
+                ATJSON(
+                    annotations=[
+                        {
+                            "type": "-offset-image",
+                            "start": 0,
+                            "end": 0,
+                            "attributes": {},
+                        }
+                    ],
+                )
+            )
+        )
+
+    def test_optional_atjson_field(self):
+        class Document(BaseModel):
+            foo: OptionalATJSON = None
+            bar: ATJSON
+
+        bar_doc = html_to_atjson("<p>required</p>")
+
+        for empty_input in (
+            None,
+            html_to_atjson(""),
+            html_to_atjson("   \n\t  "),
+            ATJSON(),
+            {"content": "", "annotations": []},
+        ):
+            model = Document(foo=empty_input, bar=bar_doc)
+            self.assertIsNone(model.foo)
+            dumped = model.model_dump(exclude_none=True)
+            self.assertNotIn("foo", dumped)
+            self.assertIn("bar", dumped)
+
+        ann_only = ATJSON(
+            content="",
+            annotations=[
+                {
+                    "type": "-offset-image",
+                    "start": 0,
+                    "end": 0,
+                    "attributes": {},
+                }
+            ],
+        )
+        for non_empty_input in (
+            ATJSON(content="hello"),
+            ann_only,
+            html_to_atjson("<p>hi</p>"),
+        ):
+            model = Document(foo=non_empty_input, bar=bar_doc)
+            self.assertIsInstance(model.foo, ATJSON)
+            self.assertTrue(bool(model.foo))
+
+    def test_invalid_input_raises_validation_error(self):
+        for invalid in (None, 123):
+            with self.assertRaises(ValidationError):
+                html_to_atjson(invalid)  # type: ignore[arg-type]
 
 
 if __name__ == "__main__":
