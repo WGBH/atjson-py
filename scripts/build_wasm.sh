@@ -3,50 +3,49 @@ set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
-
 WASM_BUILDER_DIR="${REPO_ROOT}/wasm_builder"
-RUST_BRIDGE_DIR="${WASM_BUILDER_DIR}/rust_bridge"
 OUTPUT_WASM="${REPO_ROOT}/atjson_py/atjson.wasm"
-BUNDLE_JS="${RUST_BRIDGE_DIR}/bundle.js"
 
-# Prepend tools to PATH
-if [ -d "${HOME}/.rustup/toolchains/stable-aarch64-apple-darwin/bin" ]; then
-    export PATH="${HOME}/.rustup/toolchains/stable-aarch64-apple-darwin/bin:${PATH}"
-fi
-if [ -d "/opt/homebrew/opt/llvm/bin" ]; then
-    export PATH="/opt/homebrew/opt/llvm/bin:${PATH}"
-fi
-export PATH="${WASM_BUILDER_DIR}/node_modules/.bin:${HOME}/.cargo/bin:${PATH}"
+# shellcheck source=scripts/_docker_builder.sh
+source "${SCRIPT_DIR}/_docker_builder.sh"
+ensure_builder_image
 
-if [ -f "/opt/homebrew/opt/llvm/bin/llvm-ar" ]; then
-    export AR_wasm32_unknown_unknown="/opt/homebrew/opt/llvm/bin/llvm-ar"
-fi
+TMP_OUT="$(mktemp -d)"
+trap 'rm -rf "${TMP_OUT}"' EXIT
 
-echo "==> Installing JavaScript dependencies with bun..."
-cd "${WASM_BUILDER_DIR}"
-bun install
+docker run --rm \
+    -v "${REPO_ROOT}:/work:ro" \
+    -v "${TMP_OUT}:/out" \
+    -v "${CARGO_REGISTRY_VOL}:/usr/local/cargo/registry" \
+    -v "${CARGO_GIT_VOL}:/usr/local/cargo/git" \
+    -v "${CARGO_TARGET_VOL}:/cargo-target" \
+    -e CARGO_TARGET_DIR=/cargo-target \
+    -e ATJSON_BUNDLE_JS=/tmp/bundle.js \
+    "${BUILDER_IMAGE}" \
+    bash -euo pipefail -c '
+        echo "==> Bundling JavaScript entry point with esbuild..."
+        esbuild /work/wasm_builder/entry.js \
+            --bundle \
+            --minify \
+            --format=iife \
+            --banner:js="var global = globalThis; var setTimeout = function(fn) { return fn(); }; var clearTimeout = function() {};" \
+            --outfile=/tmp/bundle.js
 
-echo "==> Bundling JavaScript entry point with esbuild..."
-esbuild "${WASM_BUILDER_DIR}/entry.js" \
-    --bundle \
-    --format=iife \
-    --banner:js="var global = globalThis; var setTimeout = function(fn) { return fn(); }; var clearTimeout = function() {};" \
-    --outfile="${BUNDLE_JS}"
+        echo "==> Compiling WebAssembly module with cargo..."
+        cargo build \
+            --manifest-path /work/wasm_builder/rust_bridge/Cargo.toml \
+            --target wasm32-unknown-unknown \
+            --release
 
-echo "==> Compiling WebAssembly module with cargo..."
-cd "${RUST_BRIDGE_DIR}"
-cargo build --target wasm32-unknown-unknown --release
+        echo "==> Optimizing WebAssembly binary with wasm-opt..."
+        bun /opt/wasm_deps/node_modules/.bin/wasm-opt \
+            -O3 \
+            --enable-bulk-memory \
+            --enable-nontrapping-float-to-int \
+            /cargo-target/wasm32-unknown-unknown/release/rust_bridge.wasm \
+            -o /out/atjson.wasm
+        chmod 644 /out/atjson.wasm
+    '
 
-RAW_WASM="${RUST_BRIDGE_DIR}/target/wasm32-unknown-unknown/release/rust_bridge.wasm"
-
-echo "==> Optimizing WebAssembly binary with wasm-opt..."
-if command -v wasm-opt > /dev/null 2>&1; then
-    wasm-opt -O3 "${RAW_WASM}" -o "${OUTPUT_WASM}"
-elif [ -x "${WASM_BUILDER_DIR}/node_modules/.bin/wasm-opt" ]; then
-    "${WASM_BUILDER_DIR}/node_modules/.bin/wasm-opt" -O3 "${RAW_WASM}" -o "${OUTPUT_WASM}"
-else
-    echo "Warning: wasm-opt not found, copying unoptimized WASM binary."
-    cp "${RAW_WASM}" "${OUTPUT_WASM}"
-fi
-
+cp "${TMP_OUT}/atjson.wasm" "${OUTPUT_WASM}"
 echo "==> Successfully compiled ${OUTPUT_WASM} ($(du -h "${OUTPUT_WASM}" | cut -f1))"

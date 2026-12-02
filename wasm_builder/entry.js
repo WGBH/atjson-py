@@ -22,7 +22,7 @@ function htmlToAtjson(html) {
 			.filter((item) => !item.type.startsWith("-html"))
 			.map((item) => {
 				const { type, start, end, attributes } = item;
-				return { type, start, end, attributes };
+				return { type, start, end, attributes: attributes ?? {} };
 			});
 
 		delete source.schema;

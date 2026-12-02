@@ -1,93 +1,135 @@
 import json
 import threading
 from pathlib import Path
-from typing import Literal
+from typing import (
+    Annotated,
+    Any,
+    Literal,
+    NamedTuple,
+    TypedDict,
+)
 
-from pydantic import BaseModel
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    Field,
+    validate_call,
+)
 from wasmtime import (
     Engine,
     Instance,
+    Memory,
     Module,
     Store,
 )
 
 WASM_PATH = Path(__file__).parent / "atjson.wasm"
+MAX_WASM_MEMORY_BYTES = 128 * 1024 * 1024
 
-# Pre-compile and cache engine and module at import time
-_engine = Engine()
-_module = Module.from_file(_engine, str(WASM_PATH))
+_init_lock = threading.Lock()
+_engine: Engine | None = None
+_module: Module | None = None
 _tls = threading.local()
 
 
+class Annotation(TypedDict):
+    type: str
+    start: int
+    end: int
+    attributes: dict[str, Any]
+
+
 class ATJSON(BaseModel):
-    content: str
-    annotations: list[dict] = []
+    content: str = ""
+    annotations: list[Annotation] = Field(default_factory=list)
     contentType: Literal["application/vnd.atjson+offset"] = (
         "application/vnd.atjson+offset"
     )
 
+    def __bool__(self) -> bool:
+        return bool(self.content) or bool(self.annotations)
 
-def _get_wasm_context():
-    if not hasattr(_tls, "instance"):
-        store = Store(_engine)
-        instance = Instance(store, _module, [])
+
+def _coerce_falsy_atjson(value: ATJSON | None) -> ATJSON | None:
+    return value if value else None
+
+
+OptionalATJSON = Annotated[ATJSON | None, AfterValidator(_coerce_falsy_atjson)]
+
+
+class _WasmContext(NamedTuple):
+    store: Store
+    instance: Instance
+    alloc: Any
+    dealloc: Any
+    html_to_atjson: Any
+    memory: Memory
+
+
+def _get_engine_and_module() -> tuple[Engine, Module]:
+    global _engine, _module
+    with _init_lock:
+        if _engine is None or _module is None:
+            engine = Engine()
+            _module = Module.from_file(engine, str(WASM_PATH))
+            _engine = engine
+    return _engine, _module
+
+
+def _get_wasm_context() -> _WasmContext:
+    ctx: _WasmContext | None = getattr(_tls, "ctx", None)
+    if ctx is None:
+        engine, module = _get_engine_and_module()
+        store = Store(engine)
+        store.set_limits(memory_size=MAX_WASM_MEMORY_BYTES)
+        instance = Instance(store, module, [])
         exports = instance.exports(store)
-        _tls.store = store
-        _tls.instance = instance
-        _tls.alloc = exports["alloc"]
-        _tls.dealloc = exports["dealloc"]
-        _tls.html_to_atjson = exports["html_to_atjson"]
-        _tls.memory = exports["memory"]
-    return (
-        _tls.store,
-        _tls.alloc,
-        _tls.dealloc,
-        _tls.html_to_atjson,
-        _tls.memory,
-    )
+        ctx = _WasmContext(
+            store=store,
+            instance=instance,
+            alloc=exports["alloc"],
+            dealloc=exports["dealloc"],
+            html_to_atjson=exports["html_to_atjson"],
+            memory=exports["memory"],  # type: ignore[arg-type]
+        )
+        _tls.ctx = ctx
+    return ctx
 
 
-def _reset_wasm_context():
-    if hasattr(_tls, "instance"):
-        del _tls.instance
-        del _tls.store
-        del _tls.alloc
-        del _tls.dealloc
-        del _tls.html_to_atjson
-        del _tls.memory
+def _reset_wasm_context() -> None:
+    _tls.__dict__.pop("ctx", None)
 
 
-def html_to_atjson(html: str) -> ATJSON | None:
-    if not html:
-        return None
+@validate_call
+def html_to_atjson(html: str) -> ATJSON:
+    if not html or not html.strip():
+        return ATJSON()
 
-    store, alloc, dealloc, html_to_atjson_fn, memory = _get_wasm_context()
-
+    ctx = _get_wasm_context()
     html_bytes = html.encode("utf-8")
     in_len = len(html_bytes)
-    in_ptr = alloc(store, in_len)
-    if not in_ptr:
-        raise RuntimeError("Failed to allocate input buffer in WASM memory")
 
     try:
-        memory.write(store, html_bytes, in_ptr)
-        res = html_to_atjson_fn(store, in_ptr, in_len)
+        in_ptr = ctx.alloc(ctx.store, in_len)
+        if not in_ptr:
+            raise RuntimeError("Failed to allocate input buffer in WASM memory")
+
+        ctx.memory.write(ctx.store, html_bytes, in_ptr)
+        res = ctx.html_to_atjson(ctx.store, in_ptr, in_len)
+        ctx.dealloc(ctx.store, in_ptr, in_len)
+
         res_u64 = res & 0xFFFFFFFFFFFFFFFF
         out_ptr = (res_u64 >> 32) & 0xFFFFFFFF
         out_len = res_u64 & 0xFFFFFFFF
 
-        try:
-            out_bytes = bytes(memory.read(store, out_ptr, out_ptr + out_len))
-        finally:
-            dealloc(store, out_ptr, out_len)
-
-        data = json.loads(out_bytes.decode("utf-8"))
-        if "error" in data:
-            raise RuntimeError(f"ATJSON conversion failed: {data['error']}")
-
-        return ATJSON.model_validate(data)
+        out_bytes = bytes(ctx.memory.read(ctx.store, out_ptr, out_ptr + out_len))
+        ctx.dealloc(ctx.store, out_ptr, out_len)
     except Exception:
         _reset_wasm_context()
         raise
-    finally:
-        dealloc(store, in_ptr, in_len)
+
+    data = json.loads(out_bytes.decode("utf-8"))
+    if "error" in data:
+        raise RuntimeError(f"ATJSON conversion failed: {data['error']}")
+
+    return ATJSON.model_validate(data)
