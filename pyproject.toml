@@ -6,6 +6,7 @@ requires = [ "hatchling" ]
 name = "atjson-py"
 description = "ATJSON bindings for Python"
 readme = "README.md"
+keywords = [ "atjson", "html", "wasm", "webassembly" ]
 authors = [ { name = "Jay Thompson", email = "eyemyth@users.noreply.github.com" } ]
 requires-python = ">=3.12"
 classifiers = [
@@ -17,10 +18,12 @@ classifiers = [
 ]
 dynamic = [ "version" ]
 dependencies = [
-  "pydantic>=2.13.5",
+  "pydantic>=2",
   "wasmtime>=48",
 ]
-scripts.atjson-py = "atjson_py:main"
+urls.Homepage = "https://github.com/WGBH/atjson-py"
+urls.Issues = "https://github.com/WGBH/atjson-py/issues"
+urls.Repository = "https://github.com/WGBH/atjson-py"
 
 [dependency-groups]
 dev = [
@@ -40,7 +43,28 @@ build.targets.wheel.packages = [ "atjson_py" ]
 build.targets.wheel.artifacts = [
   "atjson_py/atjson.wasm",
 ]
-build.targets.sdist.artifacts = [
+
+[tool.hatch.build.targets.sdist]
+include = [
+  "/atjson_py",
+  "/hatch_build.py",
+  "/pyproject.toml",
+  "/README.md",
+  "/scripts/_docker_builder.sh",
+  "/scripts/build_wasm.sh",
+  "/tests",
+  "/wasm_builder/.dockerignore",
+  "/wasm_builder/bun.lock",
+  "/wasm_builder/Dockerfile",
+  "/wasm_builder/entry.js",
+  "/wasm_builder/package.json",
+  "/wasm_builder/rust_bridge/.cargo/config.toml",
+  "/wasm_builder/rust_bridge/build.rs",
+  "/wasm_builder/rust_bridge/Cargo.lock",
+  "/wasm_builder/rust_bridge/Cargo.toml",
+  "/wasm_builder/rust_bridge/src",
+]
+artifacts = [
   "atjson_py/atjson.wasm",
 ]
 

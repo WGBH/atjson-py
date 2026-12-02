@@ -44,3 +44,17 @@ repos:
     rev: "v2.30.3"
     hooks:
       - id: pyproject-fmt
+  - repo: local
+    hooks:
+      - id: cargo-fmt
+        name: cargo fmt
+        entry: scripts/lint_rust.sh fmt
+        language: system
+        files: ^wasm_builder/rust_bridge/.*\.rs$
+        pass_filenames: false
+      - id: cargo-clippy
+        name: cargo clippy
+        entry: scripts/lint_rust.sh clippy
+        language: system
+        files: ^wasm_builder/rust_bridge/(.*\.rs|Cargo\.(toml|lock))$
+        pass_filenames: false
